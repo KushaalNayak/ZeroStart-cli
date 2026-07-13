@@ -16,6 +16,10 @@ import { exec } from 'child_process';
 import open from 'open';
 import { handleAICommand } from './commands/ai';
 import * as https from 'https';
+import { handleCreateCommand } from './commands/create';
+import { handleAddCommand } from './commands/add';
+import { handleDoctorCommand } from './commands/doctor';
+import { handleInspectCommand } from './commands/inspect';
 
 
 
@@ -38,17 +42,6 @@ async function openUrl(url: string) {
     await open(url);
 }
 
-function showGitHubTokenHelp() {
-    const tokenUrl = 'https://github.com/settings/tokens/new?scopes=repo&description=ZeroStart%20CLI%20Token';
-    console.log();
-    console.log(chalk.yellow('  GitHub Access Token Required:'));
-    console.log(chalk.gray('  +----------------------------------------------------------+'));
-    console.log(chalk.gray('  | ') + chalk.white('Opening GitHub in your browser...                      ') + chalk.gray(' |'));
-    console.log(chalk.gray('  | ') + chalk.cyan(tokenUrl.substring(0, 50) + '...') + chalk.gray(' |'));
-    console.log(chalk.gray('  +----------------------------------------------------------+'));
-    console.log();
-    openUrl(tokenUrl);
-}
 
 async function initializeProject(
     name: string,
@@ -239,10 +232,10 @@ program
 // zerostart init [project-name]
 program
     .command('init [project-name]')
-    .description('Initialize a new project with interactive prompts')
+    .description('Initialize a new project with interactive setup wizard')
     .action(async (projectName) => {
         showBanner();
-        await startWizard(projectName);
+        await handleCreateCommand(projectName);
     });
 
 // zerostart ai
@@ -348,32 +341,32 @@ program
         }
     });
 
-// zerostart add [feature]
+// zerostart add [module]
 program
-    .command('add [feature]')
-    .description('Add features to your existing project')
-    .action(async (feature) => {
+    .command('add [module]')
+    .description('Add modular features to your workspace')
+    .option('-f, --force', 'Force overwrite existing files')
+    .action(async (moduleName, options) => {
         showBanner();
-        const features = ['auth', 'database', 'api', 'ui-components', 'testing', 'docker'];
+        await handleAddCommand(moduleName, options);
+    });
 
-        let selectedFeature = feature;
-        if (!feature) {
-            const { feat } = await inquirer.prompt([{
-                type: 'list',
-                name: 'feat',
-                message: 'Select feature to add:',
-                choices: features
-            }]);
-            selectedFeature = feat;
-        }
+// zerostart doctor
+program
+    .command('doctor')
+    .description('Inspect the local development environment')
+    .action(async () => {
+        showBanner();
+        await handleDoctorCommand();
+    });
 
-        const spinner = ora({ text: `Adding ${selectedFeature}...`, color: 'cyan' }).start();
-
-        // Placeholder implementation - would need actual feature templates
-        setTimeout(() => {
-            spinner.succeed(chalk.green(`${selectedFeature} feature added successfully!`));
-            console.log(chalk.gray(`  Note: Feature templates are being developed`));
-        }, 1000);
+// zerostart inspect
+program
+    .command('inspect')
+    .description('Analyze the current project and workspace configuration')
+    .action(async () => {
+        showBanner();
+        await handleInspectCommand();
     });
 
 // zerostart env
@@ -786,301 +779,12 @@ shortcuts.forEach(s => {
     });
 });
 
-async function startWizard(initialName?: string) {
-    // ── Wizard Steps ────────────────────────────────────────────────────────
-    // 1 → What are you building? (Web Dev / CP)
-    // 2 → Select Language
-    // 3 → Project Name
-    // 4 → [Web Dev only] Create GitHub repo? (Yes/No)
-    // 5 → [Web Dev + GitHub=Yes] Enter GitHub token
-    // 6 → [Web Dev only] Run locally OR Deploy to Vercel?
-    // ────────────────────────────────────────────────────────────────────────
-    let step = 1;
-    let name = initialName;
-    let category: string | undefined;
-    let language: ProjectLanguage | undefined;
-    let github = false;
-    let githubToken: string | null = null;
-    let isPublic = false;
-    let cpInterface: 'online' | 'terminal' | 'both' = 'both';
 
-    const BACK = '< Back';
-    const CAT_WEB = '🌐 Web Development (React, TS, HTML/CSS)';
-    const CAT_CP = '🏆 Competitive Programming (C++, Java, Python)';
-
-    while (step > 0 && step <= 7) {
-        // ── STEP 1: Category ────────────────────────────────────────────────
-        if (step === 1) {
-            const ans = await inquirer.prompt([{
-                type: 'list',
-                name: 'category',
-                message: 'What are you building?',
-                choices: [CAT_WEB, CAT_CP]
-            }]);
-            category = ans.category;
-            step++;
-
-            // ── STEP 2: Language ────────────────────────────────────────────────
-        } else if (step === 2) {
-            const langChoices = category === CAT_WEB
-                ? [
-                    ProjectLanguage.React,
-                    ProjectLanguage.Nextjs,
-                    ProjectLanguage.Vue,
-                    ProjectLanguage.Svelte,
-                    ProjectLanguage.Express,
-                    ProjectLanguage.TypeScript,
-                    ProjectLanguage.HTMLCSS,
-                    new inquirer.Separator(),
-                    BACK
-                ]
-                : [ProjectLanguage.CPP, ProjectLanguage.Java, ProjectLanguage.Python, new inquirer.Separator(), BACK];
-
-            const langAns = await inquirer.prompt([{
-                type: 'list',
-                name: 'language',
-                message: 'Select Language:',
-                choices: langChoices
-            }]);
-
-            if (langAns.language === BACK) { step--; }
-            else { language = langAns.language; step++; }
-
-            // ── STEP 3: Project Name ────────────────────────────────────────────
-        } else if (step === 3) {
-            if (!name) {
-                const ans = await inquirer.prompt([{
-                    type: 'input',
-                    name: 'name',
-                    message: 'Project Name:',
-                    default: 'my-project',
-                    validate: (v: string) => v.trim().length > 0 || 'Name cannot be empty'
-                }]);
-                name = ans.name.trim();
-            }
-            step++;
-
-            // ── STEP 4: GitHub repo? (Web Dev only) ────────────────────────────
-        } else if (step === 4) {
-            if (category === CAT_WEB) {
-                const ans = await inquirer.prompt([{
-                    type: 'list',
-                    name: 'github',
-                    message: 'Create a GitHub repository for this project?',
-                    choices: [
-                        { name: '✅ Yes — push to GitHub', value: 'yes' },
-                        { name: '❌ No — keep it local', value: 'no' },
-                        new inquirer.Separator(),
-                        { name: BACK, value: 'back' }
-                    ],
-                    default: 'yes'
-                }]);
-
-                if (ans.github === 'back') {
-                    name = undefined;
-                    step--;
-                } else {
-                    github = ans.github === 'yes';
-                    step++;
-                }
-            } else {
-                const ans = await inquirer.prompt([{
-                    type: 'list',
-                    name: 'cpInterface',
-                    message: 'Choose Practice Interface:',
-                    choices: [
-                        { name: '🌐 Online Compiler (browser)', value: 'online' },
-                        { name: '💻 Local Terminal (cmd)', value: 'terminal' },
-                        { name: '🔥 Both', value: 'both' },
-                        new inquirer.Separator(),
-                        { name: BACK, value: 'back' }
-                    ],
-                    default: 'both'
-                }]);
-
-                if (ans.cpInterface === 'back') {
-                    name = undefined;
-                    step--;
-                } else {
-                    cpInterface = ans.cpInterface;
-                    github = false;
-                    step = 8; // CP projects skip to execution
-                }
-            }
-
-            // ── STEP 5: Public or Private? ───────────────────────────────────────
-        } else if (step === 5) {
-            if (github) {
-                const ans = await inquirer.prompt([{
-                    type: 'list',
-                    name: 'isPublic',
-                    message: 'Repository visibility:',
-                    choices: [
-                        { name: '🔓 Public (everyone can see)', value: true },
-                        { name: '🔒 Private (only you can see)', value: false },
-                        new inquirer.Separator(),
-                        { name: BACK, value: 'back' }
-                    ],
-                    default: false
-                }]);
-
-                if (ans.isPublic === 'back') {
-                    step--;
-                } else {
-                    isPublic = ans.isPublic;
-                    step++;
-                }
-            } else {
-                step++;
-            }
-
-            // ── STEP 6: GitHub Token ────────────────────────────────────────────
-        } else if (step === 6) {
-            if (github) {
-                showGitHubTokenHelp();
-                console.log(chalk.gray('  💡 Tip: ') + chalk.white('Your token can be saved and reused for all future ZeroStart projects.'));
-                console.log(chalk.gray('  💡 Tip: ') + chalk.white('Scopes needed: ') + chalk.cyan('repo'));
-                console.log();
-
-                const tokenAns = await inquirer.prompt([{
-                    type: 'password',
-                    name: 'token',
-                    message: 'Paste your GitHub Personal Access Token:',
-                    validate: (input: string) => {
-                        if (input.toLowerCase() === 'back') return true;
-                        if (input.trim().length < 10) return 'That doesn\'t look like a valid token';
-                        return true;
-                    }
-                }]);
-
-                if (tokenAns.token.toLowerCase() === 'back') {
-                    step--;
-                } else {
-                    // Validate token immediately
-                    const spinner = ora({ text: 'Validating token...', color: 'cyan' }).start();
-                    const svc = new GitHubServiceCLI(tokenAns.token);
-                    const user = await svc.validateToken();
-                    if (user) {
-                        spinner.succeed(chalk.green(`Token valid! Logged in as @${user.login}`));
-                        githubToken = tokenAns.token;
-                        step++;
-                    } else {
-                        spinner.fail(chalk.red('Invalid token or no internet. Please try again.'));
-                        // Stay on step 6 to retry
-                    }
-                }
-            } else {
-                step++; // No GitHub — skip token step
-            }
-
-            // ── STEP 7: Run locally or Deploy to Vercel? (Web Dev only) ────────
-        } else if (step === 7) {
-            const deployAns = await inquirer.prompt([{
-                type: 'list',
-                name: 'action',
-                message: 'What do you want to do next?',
-                choices: [
-                    { name: '🚀 Deploy to Vercel (live URL in seconds)', value: 'vercel' },
-                    { name: '💻 Run locally first (I\'ll deploy later)', value: 'local' },
-                    new inquirer.Separator(),
-                    { name: BACK, value: 'back' }
-                ],
-                default: 'local'
-            }]);
-
-            if (deployAns.action === 'back') {
-                step--;
-            } else {
-                // Store deploy choice and break out of loop
-                (startWizard as any)._deployChoice = deployAns.action;
-                step++;
-            }
-        }
-    }
-
-    // ── Execute the project creation ─────────────────────────────────────────
-    if ((step > 7 || step === 8) && name && language) {
-        let type = ProjectType.WebApp;
-        if (language === ProjectLanguage.TypeScript) type = ProjectType.CLITool;
-        if (category === CAT_CP) type = ProjectType.DSAPractice;
-
-        const projectPath = await initializeProject(name, language, type, {
-            isPublic: isPublic,
-            createRemote: !!githubToken,
-            githubToken,
-            authMethod: 'none',
-            cpInterface: cpInterface
-        });
-
-        // ── Post-creation: Web Dev deploy / local run ─────────────────────
-        const deployChoice = (startWizard as any)._deployChoice;
-        delete (startWizard as any)._deployChoice;
-
-        if (category === CAT_WEB && deployChoice === 'vercel') {
-            console.log();
-            console.log(chalk.bold.cyan('  🚀 Starting Vercel deployment...'));
-            console.log(chalk.gray('  This will be tagged as a demo deployment from ZeroStart CLI'));
-            console.log();
-
-            const vercelManager = new VercelManager();
-            const isInstalled = await vercelManager.checkVercelInstalled();
-            if (!isInstalled) {
-                const installSpinner = ora({ text: 'Installing Vercel CLI...', color: 'cyan' }).start();
-                await vercelManager.installGlobal();
-                installSpinner.succeed(chalk.green('Vercel CLI installed'));
-            }
-
-            const isAuthed = await vercelManager.checkAuth();
-            if (!isAuthed) {
-                console.log(chalk.yellow('  You need to log in to Vercel first. Opening login...'));
-                await vercelManager.login();
-            }
-
-            const deploySpinner = ora({ text: `Deploying ${name} to Vercel...`, color: 'cyan' }).start();
-            const url = await vercelManager.deploy(projectPath, name);
-            if (url) {
-                deploySpinner.succeed(chalk.green('Deployed successfully!'));
-                console.log();
-                console.log(chalk.bold('  🌐 Live URL: ') + chalk.cyan.underline(url));
-                console.log(chalk.gray('  (Demo deployment via ZeroStart CLI — upgrade in Vercel dashboard)'));
-                openUrl(url);
-            } else {
-                deploySpinner.fail(chalk.red('Deployment failed. Run ' + chalk.white('vercel') + ' manually from project folder.'));
-            }
-
-        } else if (category === CAT_WEB && deployChoice === 'local') {
-            console.log();
-            console.log(chalk.bold.cyan('  💻 Run your project locally:'));
-            if ([ProjectLanguage.React, ProjectLanguage.Nextjs, ProjectLanguage.Vue, ProjectLanguage.Svelte, ProjectLanguage.TypeScript].includes(language)) {
-                console.log(chalk.gray('  - ') + chalk.cyan(`cd ${name}`));
-                console.log(chalk.gray('  - ') + chalk.cyan('npm install'));
-                console.log(chalk.gray('  - ') + chalk.cyan('npm run dev'));
-                const port = language === ProjectLanguage.Nextjs ? '3000' : '5173';
-                console.log(chalk.gray('\n  Then open: ') + chalk.cyan(`http://localhost:${port}`));
-            } else if (language === ProjectLanguage.Express) {
-                console.log(chalk.gray('  - ') + chalk.cyan(`cd ${name}`));
-                console.log(chalk.gray('  - ') + chalk.cyan('npm install'));
-                console.log(chalk.gray('  - ') + chalk.cyan('npm run dev'));
-                console.log(chalk.gray('\n  Server running on: ') + chalk.cyan('http://localhost:3000'));
-            } else if (language === ProjectLanguage.HTMLCSS) {
-                console.log(chalk.gray('  - ') + chalk.cyan(`cd ${name}`));
-                console.log(chalk.gray('  - ') + chalk.cyan('Open index.html in your browser'));
-                console.log(chalk.gray('  - Or use: ') + chalk.cyan('npx serve .') + chalk.gray(' for a local server'));
-            }
-        }
-
-        console.log();
-        console.log(chalk.bold('  Get started:'));
-        console.log(chalk.gray('  - ') + chalk.cyan(`cd ${name}`));
-        console.log(chalk.gray('  - ') + chalk.cyan('code .') + chalk.gray(' (or your favorite editor)'));
-        console.log();
-    }
-}
 
 // Main wizard
 program.argument('[projectName]').action(async (projectName) => {
     showBanner();
-    await startWizard(projectName);
+    await handleCreateCommand(projectName);
 });
 
 program.parse(process.argv);

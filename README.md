@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/zerostart-cli?color=blue&style=flat-square)](https://www.npmjs.com/package/zerostart-cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](./LICENSE)
 
-**ZeroStart** is a developer CLI that scaffolds a fully structured project, initializes Git with human-style commits, and optionally pushes to GitHub or deploys to Vercel — all from a single interactive command.
+**ZeroStart** is a complete **Developer Workspace Toolkit** that scaffolds projects via an interactive wizard, monitors environment health, analyzes workspace structures, and manages modular plugins — all with a single interactive tool.
 
 🌐 **Website:** [zerostart.zeroonedevs.in](https://zerostart.zeroonedevs.in)
 📦 **npm:** [npmjs.com/package/zerostart-cli](https://www.npmjs.com/package/zerostart-cli)
@@ -21,50 +21,57 @@ Install globally to use the `zerostart` command anywhere:
 npm install -g zerostart-cli
 ```
 
-> ⚠️ **Must use `-g`** — without the global flag, the CLI won't be available in your terminal.
-
 ---
 
 ## ✨ Features
 
+- **🏆 Workspace Wizard**: Interactive project scaffolding (Name, Framework, Package Manager, Git, ESLint, Prettier, Tailwind, Docker, CI/CD).
+- **🔌 Modular "add" System**: Configure Docker, Prisma, Shadcn, ESLint, Prettier, Tailwind, and GitHub Actions in seconds.
+- **🩺 Environment Doctor**: Check your local installation status for Node.js, Git, Docker, package managers, and VS Code.
+- **🔍 Project Inspector**: Audit your workspace for documentation, licenses, lint rules, and container setups.
 - **🆕 AI Architect**: Build custom projects from a single sentence prompt.
-- **🚀 One-Command Setup**: Scaffold, initialize Git, and deploy in seconds.
-- **📦 Pre-built Templates**: React, Next.js, Express, C++, Java, Python, and more.
-- **🐙 GitHub Integration**: Auto-create repositories and push with human-style commits.
-- **🏆 CP Smart Practice**: Choose between an online compiler, local terminal, or both for your competitive programming practice.
-- **🌐 Instant Deployment**: Vercel and Netlify support built-in.
 
 ---
 
 ## ⚡ Quick Start
 
-### 1. The Standard Way
+### 1. Launch the Interactive Workspace Wizard
 ```bash
 zerostart
 ```
-Follow the interactive wizard to set up your project.
 
-### 2. The AI Way (New!) ✨
+### 2. Add features to an existing project
 ```bash
-zerostart ai "a simple blog with react and express"
+zerostart add docker
+zerostart add prisma
+zerostart add shadcn
 ```
-Tell the AI what you want, and it will architect the entire project for you.
+
+### 3. Check environment health
+```bash
+zerostart doctor
+```
+
+### 4. Analyze current project configuration
+```bash
+zerostart inspect
+```
 
 ---
 
 ## 🛠 Commands
 
-### Core
+### Workspace & Core
 
 | Command | Description |
 | :--- | :--- |
-| `zerostart` | Launch the full interactive wizard |
-| `zerostart ai [prompt]` | **AI Architect**: Build a project from a description |
-| `zerostart init [name]` | Start a new project (with optional name) |
-| `zerostart deploy` | Deploy the current project (Vercel / Netlify) |
-| `zerostart git` | Initialize Git + optionally push to GitHub |
-| `zerostart docs` | Open the ZeroStart website in your browser |
-| `zerostart update` | Check for CLI updates |
+| `zerostart` | Launch the interactive workspace creation wizard |
+| `zerostart init [name]` | Initialize a project in the current directory or specified folder |
+| `zerostart add <module>` | Add and configure a workspace plugin (e.g. docker, prisma, eslint, prettier) |
+| `zerostart doctor` | Verify system requirements and development tool status |
+| `zerostart inspect` | Audit project files and generate optimization recommendations |
+| `zerostart ai [prompt]` | **AI Architect**: Build a project from description |
+| `zerostart deploy` | Deploy project (Vercel / Netlify) |
 
 ### Shortcut Commands ⚡
 
@@ -76,84 +83,46 @@ zerostart web-react my-portfolio
 zerostart ml-py my-model
 ```
 
-**All shortcuts:**
-
-| Category | Commands |
-| :--- | :--- |
-| **DSA Practice** | `dsa-py`, `dsa-java`, `dsa-cpp` |
-| **Web Apps** | `web-react`, `web-html`, `web-py`, `web-java`, `web-cpp` |
-| **CLI Tools** | `cli-py`, `cli-java`, `cli-cpp` |
-| **ML Projects** | `ml-py`, `ml-java`, `ml-cpp` |
-
-### Dev Tools
-
-| Command | Description |
-| :--- | :--- |
-| `zerostart dev` | Start the local development server |
-| `zerostart build` | Build the project for production |
-| `zerostart clean` | Remove `node_modules`, `dist`, cache files |
-| `zerostart env` | Manage `.env` variables interactively |
-| `zerostart test` | Set up a testing framework |
-| `zerostart add [feature]` | Add features to an existing project |
-
-### Development Commands
-
-| Command | Description |
-| :--- | :--- |
-| `npm run lint` | Run ESLint to check for code issues |
-| `npm run compile` | Compile TypeScript into JavaScript |
-
-### Deployment
-
-| Command | Description |
-| :--- | :--- |
-| `zerostart deploy-vercel` | Deploy current project to Vercel |
-| `zerostart deploy-netlify` | Deploy current project to Netlify |
-
 ---
 
-## 🗂 Project Structure
+## 🔌 Module Development Guide
 
-Every project created by ZeroStart includes:
+Adding future modules is simple and only requires creating a single module file under `src/modules/`.
 
-```
-my-project/
-├── src/                  ← Language-specific source files
-├── .gitignore
-├── README.md             ← Auto-generated project README
-├── roadmap.md            ← Editable project roadmap
-└── (config files based on template)
-```
+### 1. Define a Workspace Module
+Each module implements the `WorkspaceModule` interface:
 
-**Git history (2 human-style commits):**
-```
-feat: initialize project with ZeroStart CLI
-chore: add project structure and configuration files
-```
+```typescript
+import { WorkspaceModule } from './types';
 
----
-
-## 🧰 Requirements
-
-- **Node.js** v18 or higher
-- **Git** — must be installed and in your PATH
-- **GitHub PAT** — optional, only needed for GitHub push. [Create one here →](https://github.com/settings/tokens/new?scopes=repo&description=ZeroStart%20CLI%20Token)
-
----
-
-## 🐛 Troubleshooting
-
-**`zerostart: command not found`**
-```bash
-# You missed the -g flag. Fix it:
-npm install -g zerostart-cli
+export const myNewModule: WorkspaceModule = {
+    name: 'my-module',
+    description: 'Installs and configures my custom feature',
+    async add(projectPath, options) {
+        // 1. Install packages
+        await terminal.installPackages(projectPath, ['my-package'], false, options.packageManager);
+        
+        // 2. Write configs
+        await filesystem.safeWriteFile(
+            path.join(projectPath, 'my.config.js'), 
+            'module.exports = {}', 
+            options.force
+        );
+    }
+};
 ```
 
-**`Git is not installed`**
-→ Download and install Git from [git-scm.com](https://git-scm.com/)
+### 2. Register Your Module
+Export your module in `src/modules/index.ts`:
 
-**`GitHub repository creation failed`**
-→ Make sure your token has the `repo` scope. [Generate a new token →](https://github.com/settings/tokens)
+```typescript
+import { myNewModule } from './my-module';
+
+export const modules: Record<string, WorkspaceModule> = {
+    // ... existing modules
+    'my-module': myNewModule
+};
+```
 
 ---
 
@@ -167,27 +136,34 @@ cd ZeroStart-cli
 # Install dependencies
 npm install
 
-# Build
+# Compile & Lint
 npm run compile
+npm run lint
 
 # Run locally
 node ./out/cli.js
 ```
 
-### Source Structure
+### Source Code Structure
 
 ```
 src/
-├── cli.ts                    ← CLI entry point & all commands
-├── types.ts                  ← TypeScript enums & interfaces
-├── managers/
-│   ├── TemplateManager.ts    ← Project file scaffolding
-│   ├── GitManager.ts         ← Git & GitHub operations
-│   ├── ProjectManager.ts     ← Orchestration
-│   ├── VercelManager.ts      ← Vercel deployment
-│   └── NetlifyManager.ts     ← Netlify deployment
-└── services/
-    └── GitHubServiceCLI.ts   ← GitHub REST API client
+├── cli.ts                    ← CLI Entry & Commander configs
+├── types.ts                  ← Global project types
+├── commands/
+│   ├── create.ts             ← Setup Wizard
+│   ├── add.ts                ← Add Command
+│   ├── doctor.ts             ← Environment Doctor
+│   └── inspect.ts            ← Project Inspector
+├── modules/
+│   ├── docker.ts             ← Docker Module
+│   ├── prisma.ts             ← Prisma Module
+│   ├── shadcn.ts             ← Shadcn/ui Module
+│   └── (prettier/eslint...)  ← Formatting and Linting Modules
+└── utils/
+    ├── terminal.ts           ← Exec & Package helpers
+    ├── filesystem.ts         ← Overwrite-safe write helpers
+    └── logger.ts             ← Beautiful chalk logging
 ```
 
 ---
@@ -196,13 +172,5 @@ src/
 
 MIT © [ZeroStart](https://zerostart.zeroonedevs.in)
 
----
-
-## 🤝 Contributing
-
-PRs and issues are welcome!
-Open one at [github.com/KushaalNayak/ZeroStart-cli](https://github.com/KushaalNayak/ZeroStart-cli/issues)
-
----
-
 > **Made with ❤️ by the ZeroStart team — [zerostart.zeroonedevs.in](https://zerostart.zeroonedevs.in)**
+

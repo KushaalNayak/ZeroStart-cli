@@ -112,7 +112,10 @@ async function ensureAuth(): Promise<{ provider: 'openai' | 'gemini', apiKey: st
 
 export async function handleAICommand(initialPrompt?: string) {
     console.log(chalk.bold.cyan('\n  ✨ ZeroStart AI Architect'));
-    console.log(chalk.gray('  Describe your project and let AI build the foundation.\n'));
+    console.log(chalk.gray('  Describe your project and let AI build the foundation.'));
+    console.log(chalk.yellow('\n  ⚠️  WARNING: AI generated code may not be perfect.'));
+    console.log(chalk.yellow('  The AI has limits and may produce incorrect or incomplete project structures.'));
+    console.log(chalk.yellow('  Please review the generated files thoroughly before using them.\n'));
 
     const auth = await ensureAuth();
     if (!auth) return;
@@ -152,13 +155,18 @@ export async function handleAICommand(initialPrompt?: string) {
         spinner.text = 'AI analysis complete. Generating files...';
 
         const rootDir = process.cwd();
+        const rawProjectName = projectTemplate.projectName || 'ai-generated-project';
         // Sanitize project name: lowercase, replace spaces/special chars with dashes, remove redundant dashes
-        const sanitizedName = projectTemplate.projectName
+        let sanitizedName = rawProjectName
             .toLowerCase()
             .replace(/[^a-z0-9\s-]/g, '')
             .replace(/\s+/g, '-')
             .replace(/-+/g, '-')
             .trim();
+            
+        if (!sanitizedName) {
+            sanitizedName = 'ai-generated-project';
+        }
 
         // Final safety check: ensuring it stays within the current directory
         const projectDir = path.join(rootDir, path.basename(sanitizedName));
@@ -170,7 +178,7 @@ export async function handleAICommand(initialPrompt?: string) {
                 {
                     type: 'confirm',
                     name: 'overwrite',
-                    message: `Directory ${chalk.yellow(projectTemplate.projectName)} already exists. Overwrite?`,
+                    message: `Directory ${chalk.yellow(rawProjectName)} already exists. Overwrite?`,
                     default: false
                 }
             ]);
@@ -186,29 +194,35 @@ export async function handleAICommand(initialPrompt?: string) {
 
         // Create folders
         await fs.ensureDir(projectDir);
-        for (const folder of projectTemplate.folders) {
+        const folders = projectTemplate.folders || [];
+        for (const folder of folders) {
             await fs.ensureDir(path.join(projectDir, folder));
         }
 
         // Create files
-        for (const file of projectTemplate.files) {
+        const files = projectTemplate.files || [];
+        for (const file of files) {
             const filePath = path.join(projectDir, file.path);
             await fs.ensureDir(path.dirname(filePath));
             await fs.writeFile(filePath, file.content);
         }
 
-        spinner.succeed(chalk.green(`  ✔ Project "${projectTemplate.projectName}" generated successfully!`));
+        spinner.succeed(chalk.green(`  ✔ Project "${rawProjectName}" generated successfully!`));
 
         console.log('\n' + chalk.bold('  Next Steps:'));
         console.log(chalk.cyan(`    cd ${path.basename(projectDir)}`));
-        if (projectTemplate.dependencies.length > 0 || projectTemplate.devDependencies.length > 0) {
+        
+        const deps = projectTemplate.dependencies || [];
+        const devDeps = projectTemplate.devDependencies || [];
+        
+        if (deps.length > 0 || devDeps.length > 0) {
             console.log(chalk.cyan('    npm install'));
         }
         console.log(chalk.cyan('    npm start (or your project\'s start command)'));
         console.log();
 
-        if (projectTemplate.dependencies.length > 0) {
-            console.log(chalk.gray('  Key dependencies suggested: ') + chalk.white(projectTemplate.dependencies.slice(0, 5).join(', ') + (projectTemplate.dependencies.length > 5 ? '...' : '')));
+        if (deps.length > 0) {
+            console.log(chalk.gray('  Key dependencies suggested: ') + chalk.white(deps.slice(0, 5).join(', ') + (deps.length > 5 ? '...' : '')));
         }
 
     } catch (error: any) {
